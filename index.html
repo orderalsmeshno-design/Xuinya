@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#121216">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Племя долбоёбов</title>
+<style>
+  :root {
+    --bg: #121216;
+    --panel: #1b1b22;
+    --panel-2: #24242e;
+    --border: #323240;
+    --text: #ececf2;
+    --muted: #9a9aac;
+    --accent: #e09f3e;
+    --accent-2: #52b788;
+    --danger: #e63946;
+    --space: #7b61ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    min-height: 100vh;
+  }
+  button, input {
+    font-family: inherit;
+    color: inherit;
+  }
+  button {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.06s ease, opacity 0.15s ease, border-color 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary { background: #2c4c3b; border-color: var(--accent-2); }
+  button.accent { background: #4a3516; border-color: var(--accent); }
+  button.space-btn { background: #2c2454; border-color: var(--space); }
+  button.danger { background: #4a1c22; border-color: var(--danger); }
+
+  /* Sticky Top Inventory Drawer */
+  #inv-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(18, 18, 22, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+  }
+  .title-block {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .game-title {
+    font-weight: 800;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stats-line {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stats-line b { color: var(--text); }
+  #inv-toggle {
+    white-space: nowrap;
+    padding: 7px 11px;
+    background: var(--panel-2);
+    border-color: var(--accent);
+  }
+  #inv-drawer {
+    display: none;
+    max-height: 52vh;
+    overflow-y: auto;
+    padding: 0 12px 12px;
+    border-top: 1px dashed var(--border);
+  }
+  #inv-drawer.open { display: block; }
+  .inv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .inv-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .inv-item.locked { opacity: 0.55; border-style: dashed; }
+  .inv-item span:last-child { font-weight: 700; color: var(--accent); }
+
+  /* Main layout */
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 10px 12px 84px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tab-btn {
+    padding: 9px 6px;
+    text-align: center;
+    background: var(--panel);
+  }
+  .tab-btn.active {
+    background: var(--panel-2);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tab-btn.space-tab.active {
+    border-color: var(--space);
+    color: #b8a8ff;
+  }
+  .subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .subtab-btn.active {
+    border-color: var(--accent-2);
+    color: #95d5b2;
+    background: #1f3329;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 9px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .card-title { font-weight: 700; font-size: 14px; }
+  .card-sub { color: var(--muted); font-size: 12px; }
+  .cost-line { font-size: 12px; color: #cfd0dc; margin: 5px 0 8px; }
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .job-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .job-controls {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .batch-input {
+    width: 68px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 7px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 8px;
+  }
+  .slot-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px;
+  }
+  .progress-wrap {
+    height: 7px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent-2);
+    width: 0%;
+    transition: width 0.25s linear;
+  }
+  .log-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    max-height: 150px;
+    overflow-y: auto;
+    font-size: 12px;
+  }
+  .log-line { color: var(--muted); padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .log-line:first-child { color: var(--text); font-weight: 600; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .badge.ok { color: #95d5b2; border-color: var(--accent-2); }
+  .badge.space { color: #c7baff; border-color: var(--space); }
+</style>
+</head>
+<body>
+
+<div id="inv-wrap">
+  <div class="top-bar">
+    <div class="title-block">
+      <div class="game-title">Племя долбоёбов</div>
+      <div class="stats-line">
+        <span>Люди: <b id="st-pop">0</b>/<b id="st-cap">0</b></span>
+        <span>Свободно: <b id="st-free">0</b></span>
+        <span>Территории: <b id="st-terr">1</b></span>
+        <span>Энергия: <b id="st-energy">0</b></span>
+      </div>
+    </div>
+    <button id="inv-toggle" type="button" onclick="toggleInv()">Инвентарь ▾</button>
+  </div>
+  <div id="inv-drawer">
+    <div id="inv-content" class="inv-grid"></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button id="tab-work" class="tab-btn active" type="button" onclick="setTab('work')">Работа</button>
+    <button id="tab-craft" class="tab-btn" type="button" onclick="setTab('craft')">Крафт</button>
+    <button id="tab-place" class="tab-btn" type="button" onclick="setTab('place')">Местность</button>
+    <button id="tab-space" class="tab-btn space-tab" type="button" onclick="setTab('space')">Космос</button>
+  </div>
+
+  <div id="view"></div>
+
+  <div class="card" style="margin-top:12px;">
+    <div class="card-head" style="margin-bottom:4px;">
+      <div class="card-title" style="font-size:13px;">Журнал</div>
+      <div class="row-actions">
+        <button type="button" onclick="exportSave()">Экспорт</button>
+        <button type="button" onclick="importSave()">Импорт</button>
+        <button id="reset-btn" class="danger" type="button" onclick="handleReset()">Сброс</button>
+      </div>
+    </div>
+    <div id="log-box" class="log-box"></div>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = 'tribe';
+
+const RES_NAMES = {
+  wood: 'Дерево',
+  stone: 'Камень',
+  flint: 'Кремень',
+  clay: 'Глина',
+  coal: 'Уголь',
+  copper: 'Медь',
+  tin: 'Олово',
+  bronze: 'Бронза',
+  iron: 'Железо',
+  ingot: 'Медный слиток',
+  tinbar: 'Оловянный слиток',
+  brick: 'Кирпич',
+  bar: 'Железный слиток',
+  silicon: 'Кремний',
+  wafer: 'Фотопластины',
+  glass: 'Жаропрочное стекло',
+  titanium: 'Титан',
+  composite: 'Композит',
+  supercond: 'Сверхпроводник',
+  neutronium: 'Нейтроний',
+  darkmatter: 'Тёмная материя',
+  antimatter: 'Антиматерия',
+  gravito: 'Гравитонная матрица',
+  singularity: 'Сингулярное ядро',
+  chrono: 'Хроно-сплав'
+};
+
+const ENDGAME_RES = [
+  'silicon', 'wafer', 'glass', 'titanium', 'composite', 'supercond',
+  'neutronium', 'darkmatter', 'antimatter', 'gravito', 'singularity', 'chrono'
+];
+
+const JOBS = [
+  { id: 'forage', name: 'Собиратели', desc: 'Тащат дерево и немного кремня', out: { wood: 1.0, flint: 0.15 } },
+  { id: 'quarry', name: 'Каменотёсы', desc: 'Добывают камень и глину', out: { stone: 0.9, clay: 0.35 } },
+  { id: 'miner', name: 'Шахтёры', desc: 'Уголь, медь, олово и редкое железо', out: { coal: 0.6, copper: 0.45, tin: 0.35, iron: 0.12 } }
+];
+
+const CRAFT = {
+  furnace: {
+    tab: 'hand',
+    name: 'Печь',
+    desc: 'Открывает плавку слитков и обжиг кирпичей.',
+    cost: { stone: 25, clay: 15, wood: 10 },
+    flag: 'furnace'
+  },
+  ingot: {
+    tab: 'furnace',
+    name: 'Медный слиток',
+    desc: 'Плавка меди с углём.',
+    needFlag: 'furnace',
+    cost: { copper: 2, coal: 1 },
+    out: { ingot: 1 }
+  },
+  tinbar: {
+    tab: 'furnace',
+    name: 'Оловянный слиток',
+    desc: 'Плавка олова с углём.',
+    needFlag: 'furnace',
+    cost: { tin: 2, coal: 1 },
+    out: { tinbar: 1 }
+  },
+  brick: {
+    tab: 'furnace',
+    name: 'Кирпич',
+    desc: 'Обжиг глины в печи.',
+    needFlag: 'furnace',
+    cost: { clay: 2, coal: 1 },
+    out: { brick: 1 }
+  },
+  bronze: {
+    tab: 'furnace',
+    name: 'Бронза',
+    desc: 'Сплав меди и олова.',
+    needFlag: 'furnace',
+    cost: { copper: 2, tin: 2, coal: 1 },
+    out: { bronze: 1 }
+  },
+  anvil: {
+    tab: 'hand',
+    name: 'Наковальня',
+    desc: 'Открывается после появления хотя бы 1 бронзы.',
+    needBronze: true,
+    cost: { bronze: 5, wood: 15, stone: 10 },
+    flag: 'anvil'
+  },
+  bar: {
+    tab: 'anvil',
+    name: 'Железный слиток',
+    desc: 'Ковка железа на наковальне.',
+    needFlag: 'anvil',
+    cost: { iron: 3, coal: 2 },
+    out: { bar: 1 }
+  },
+  bell: {
+    tab: 'anvil',
+    name: 'Сигнальный колокол',
+    desc: 'Повышает шанс разведки новых территорий на +15%.',
+    needFlag: 'anvil',
+    cost: { bronze: 10, brick: 15 },
+    flag: 'bell'
+  },
+  statue: {
+    tab: 'anvil',
+    name: 'Статуя долбоёба',
+    desc: 'Великий монумент предкам.',
+    needFlag: 'anvil',
+    cost: { bar: 25, brick: 60 },
+    flag: 'statue'
+  }
+};
+
+const PLANETS = [
+  { id: 'mercury', name: 'Меркурий', info: 'Ближайший к Солнцу осколок. Сырьё для солнечных зеркал.' },
+  { id: 'venus', name: 'Венера', info: 'Плотный пар и давление. Источник экзотических газов.' },
+  { id: 'earth', name: 'Родная планета', info: 'Откуда стартовали долбоёбы с палкой и камнем.' },
+  { id: 'mars', name: 'Марс', info: 'Ржавая пыль, базальтовые равнины и аванпосты.' },
+  { id: 'jupiter', name: 'Юпитер', info: 'Газовый гигант с магнитным штормом и спутниками.' },
+  { id: 'saturn', name: 'Сатурн', info: 'Кольца из льда и обломков для орбитальных верфей.' },
+  { id: 'uranus', name: 'Уран', info: 'Ледяной гигант на боку.' },
+  { id: 'neptune', name: 'Нептун', info: 'Край системы и сверхзвуковые ветра.' }
+];
+
+const DYSON_COST = {
+  silicon: 5000,
+  wafer: 2500,
+  glass: 4000,
+  titanium: 3500,
+  composite: 1500,
+  supercond: 1200,
+  neutronium: 500,
+  darkmatter: 250,
+  antimatter: 100,
+  gravito: 50,
+  singularity: 10,
+  chrono: 5
+};
+
+function defaultState() {
+  return {
+    born: 3,
+    workers: { forage: 0, quarry: 0, miner: 0 },
+    res: {
+      wood: 20, stone: 10, flint: 2, clay: 5, coal: 0,
+      copper: 0, tin: 0, bronze: 0, iron: 0,
+      ingot: 0, tinbar: 0, brick: 0, bar: 0,
+      silicon: 0, wafer: 0, glass: 0, titanium: 0, composite: 0, supercond: 0,
+      neutronium: 0, darkmatter: 0, antimatter: 0, gravito: 0, singularity: 0, chrono: 0
+    },
+    has: { furnace: false, anvil: false, bell: false, statue: false, bronze: false },
+    huts: 1,
+    territories: 1,
+    mineUnlocked: false,
+    slots: [],
+    dysonCount: 0,
+    energy: 0,
+    batchQty: {},
+    ui: {
+      tab: 'work',
+      craftSub: 'hand',
+      placeSub: 'huts',
+      spaceSub: 'solar',
+      solarSub: 'sun',
+      invOpen: false
+    },
+    log: ['Племя основано. Попробуй не угробить всех в первый же вечер.']
+  };
+}
+
+let S = loadState();
+let resetArmed = false;
+
+function loadState() {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return base;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object') return base;
+
+    base.born = Number.isFinite(p.born) ? Math.max(0, Math.floor(p.born)) : base.born;
+    base.huts = Number.isFinite(p.huts) ? Math.max(0, Math.floor(p.huts)) : base.huts;
+    base.mineUnlocked = Boolean(p.mineUnlocked);
+    base.dysonCount = Number.isFinite(p.dysonCount) ? Math.max(0, Math.floor(p.dysonCount)) : 0;
+    base.energy = Number.isFinite(p.energy) ? Math.max(0, p.energy) : 0;
+
+    if (p.workers && typeof p.workers === 'object') {
+      for (const k of Object.keys(base.workers)) {
+        base.workers[k] = Math.max(0, Math.floor(Number(p.workers[k]) || 0));
+      }
+    }
+    if (p.res && typeof p.res === 'object') {
+      for (const k of Object.keys(base.res)) {
+        base.res[k] = Math.max(0, Number(p.res[k]) || 0);
+      }
+    }
+    if (p.has && typeof p.has === 'object') {
+      for (const k of Object.keys(base.has)) {
+        base.has[k] = Boolean(p.has[k]);
+      }
+    }
+    if (Array.isArray(p.slots)) {
+      base.slots = p.slots
+        .filter(s => s && typeof s === 'object')
+        .map(s => ({
+          progress: Math.max(0, Math.min(1, Number(s.progress) || 0)),
+          duration: Math.max(5, Number(s.duration) || 20)
+        }));
+    }
+    if (p.batchQty && typeof p.batchQty === 'object') {
+      for (const [k, v] of Object.entries(p.batchQty)) {
+        const n = Math.floor(Number(v));
+        if (n > 0) base.batchQty[k] = n;
+      }
+    }
+    if (p.ui && typeof p.ui === 'object') {
+      if (['work', 'craft', 'place', 'space'].includes(p.ui.tab)) base.ui.tab = p.ui.tab;
+      if (['hand', 'furnace', 'anvil'].includes(p.ui.craftSub)) base.ui.craftSub = p.ui.craftSub;
+      if (['huts', 'mine', 'territory'].includes(p.ui.placeSub)) base.ui.placeSub = p.ui.placeSub;
+      if (['solar'].includes(p.ui.spaceSub)) base.ui.spaceSub = p.ui.spaceSub;
+      if (['sun', 'planets'].includes(p.ui.solarSub)) base.ui.solarSub = p.ui.solarSub;
+      base.ui.invOpen = Boolean(p.ui.invOpen);
+    }
+    if (Array.isArray(p.log) && p.log.length) {
+      base.log = p.log.slice(0, 40).map(String);
+    }
+
+    // Soft migrations without wiping progress
+    if (base.res.bronze >= 1) base.has.bronze = true;
+    const minTerrByHuts = Math.max(1, Math.ceil(base.huts / 6));
+    const savedTerr = Number.isFinite(p.territories) ? Math.floor(p.territories) : 1;
+    base.territories = Math.max(1, savedTerr, minTerrByHuts);
+
+    // Clamp assigned workers if above born
+    let sumW = base.workers.forage + base.workers.quarry + base.workers.miner;
+    if (sumW > base.born) {
+      const ratio = base.born / Math.max(1, sumW);
+      for (const k of Object.keys(base.workers)) {
+        base.workers[k] = Math.floor(base.workers[k] * ratio);
+      }
+    }
+  } catch (e) {
+    return base;
+  }
+  return base;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+  } catch (e) {}
+}
+
+function addLog(msg) {
+  S.log.unshift(msg);
+  if (S.log.length > 40) S.log.length = 40;
+}
+
+function hutCap() {
+  return S.territories * 6;
+}
+
+function totalWorkers() {
+  return S.workers.forage + S.workers.quarry + S.workers.miner;
+}
+
+function freePeople() {
+  return Math.max(0, S.born - totalWorkers());
+}
+
+function slotCost(index) {
+  const step = Math.floor(index / 2);
+  return {
+    wood: 15 + step * 15,
+    stone: 5 + step * 10
+  };
+}
+
+function canAfford(cost, mult = 1) {
+  if (!cost || mult <= 0) return false;
+  for (const [k, v] of Object.entries(cost)) {
+    if ((S.res[k] || 0) < v * mult) return false;
+  }
+  return true;
+}
+
+function payCost(cost, mult = 1) {
+  for (const [k, v] of Object.entries(cost)) {
+    S.res[k] = Math.max(0, (S.res[k] || 0) - v * mult);
+  }
+}
+
+function maxAffordable(cost) {
+  let maxN = Infinity;
+  for (const [k, v] of Object.entries(cost)) {
+    if (v <= 0) continue;
+    maxN = Math.min(maxN, Math.floor((S.res[k] || 0) / v));
+  }
+  return Number.isFinite(maxN) ? Math.max(0, maxN) : 0;
+}
+
+function toggleInv() {
+  S.ui.invOpen = !S.ui.invOpen;
+  saveState();
+  renderTop();
+}
+
+function setTab(tab) {
+  S.ui.tab = tab;
+  saveState();
+  render();
+}
+
+function setCraftSub(sub) {
+  S.ui.craftSub = sub;
+  saveState();
+  render();
+}
+
+function setPlaceSub(sub) {
+  S.ui.placeSub = sub;
+  saveState();
+  render();
+}
+
+function setSolarSub(sub) {
+  S.ui.solarSub = sub;
+  saveState();
+  render();
+}
+
+function adjustWorker(jobId, delta) {
+  const cur = S.workers[jobId] || 0;
+  if (delta > 0) {
+    const add = Math.min(delta, freePeople());
+    S.workers[jobId] = cur + add;
+  } else {
+    S.workers[jobId] = Math.max(0, cur + delta);
+  }
+  saveState();
+  render();
+}
+
+function setAllWorkers(jobId, toMax) {
+  if (toMax) {
+    S.workers[jobId] = (S.workers[jobId] || 0) + freePeople();
+  } else {
+    S.workers[jobId] = 0;
+  }
+  saveState();
+  render();
+}
+
+function clearAllWorkers() {
+  S.workers.forage = 0;
+  S.workers.quarry = 0;
+  S.workers.miner = 0;
+  addLog('Все рабочие сняты с должностей.');
+  saveState();
+  render();
+}
+
+function buySlot() {
+  const cost = slotCost(S.slots.length);
+  if (!canAfford(cost)) return;
+  payCost(cost);
+  S.slots.push({ progress: 0, duration: 22 });
+  addLog('Открыт новый слот размножения.');
+  saveState();
+  render();
+}
+
+function craftItem(key, qty = 1) {
+  const item = CRAFT[key];
+  if (!item) return;
+  if (item.needBronze && !(S.res.bronze >= 1 || S.has.bronze || S.has.anvil)) return;
+  if (item.needFlag && !S.has[item.needFlag]) return;
+
+  const n = Math.max(1, Math.floor(qty));
+  const actual = item.out ? Math.min(n, maxAffordable(item.cost)) : (canAfford(item.cost) ? 1 : 0);
+  if (actual <= 0) return;
+
+  payCost(item.cost, actual);
+  if (item.out) {
+    for (const [rk, rv] of Object.entries(item.out)) {
+      S.res[rk] = (S.res[rk] || 0) + rv * actual;
+      if (rk === 'bronze' && S.res.bronze >= 1) S.has.bronze = true;
+    }
+    addLog(`Изготовлено: ${item.name} ×${actual}.`);
+  }
+  if (item.flag) {
+    S.has[item.flag] = true;
+    addLog(`Построено: ${item.name}.`);
+  }
+  saveState();
+  render();
+}
+
+function setBatchQty(key, val) {
+  const n = Math.max(1, Math.floor(Number(val) || 1));
+  S.batchQty[key] = n;
+  saveState();
+  const btn = document.getElementById('batch-btn-' + key);
+  if (btn) btn.textContent = `Изготовить ${n}`;
+}
+
+function buildHut() {
+  if (S.huts >= hutCap()) return;
+  const cost = { wood: 25 + S.huts * 8, stone: 10 + S.huts * 4 };
+  if (!canAfford(cost)) return;
+  payCost(cost);
+  S.huts += 1;
+  addLog(`Построен шалаш (${S.huts}/${hutCap()}).`);
+  saveState();
+  render();
+}
+
+function scoutMine() {
+  if (S.mineUnlocked) return;
+  const cost = { wood: 30, flint: 5 };
+  if (!canAfford(cost)) return;
+  payCost(cost);
+  const chance = S.has.bell ? 0.55 : 0.4;
+  if (Math.random() < chance) {
+    S.mineUnlocked = true;
+    addLog('Разведчики нашли вход в шахту!');
+  } else {
+    addLog('Разведка шахты ничего не дала.');
+  }
+  saveState();
+  render();
+}
+
+function territoryChance() {
+  const base = 0.45;
+  const decay = Math.pow(0.75, Math.max(0, S.territories - 1));
+  const bellBonus = S.has.bell ? 0.15 : 0;
+  return Math.max(0.02, Math.min(0.95, base * decay + bellBonus));
+}
+
+function scoutTerritory() {
+  const cost = { wood: 40 + (S.territories - 1) * 20, stone: 20 + (S.territories - 1) * 10 };
+  if (!canAfford(cost)) return;
+  payCost(cost);
+  const chance = territoryChance();
+  if (Math.random() < chance) {
+    S.territories += 1;
+    addLog(`Открыта новая территория! Всего: ${S.territories} (лимит шалашей: ${hutCap()}).`);
+  } else {
+    addLog('Новую территорию освоить не удалось.');
+  }
+  saveState();
+  render();
+}
+
+function buildDyson() {
+  if (!canAfford(DYSON_COST)) return;
+  payCost(DYSON_COST);
+  S.dysonCount += 1;
+  addLog(`Сфера Дайсона №${S.dysonCount} собрана вокруг Солнца!`);
+  saveState();
+  render();
+}
+
+function exportSave() {
+  try {
+    const data = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    prompt('Скопируй код сохранения:', data);
+  } catch (e) {
+    addLog('Не удалось экспортировать сохранение.');
+    renderLog();
+  }
+}
+
+function importSave() {
+  const raw = prompt('Вставь код сохранения:');
+  if (!raw) return;
+  try {
+    const json = decodeURIComponent(escape(atob(raw.trim())));
+    localStorage.setItem(SAVE_KEY, json);
+    S = loadState();
+    addLog('Сохранение импортировано.');
+    saveState();
+    render();
+  } catch (e) {
+    addLog('Битый код сохранения — импорт отменён.');
+    renderLog();
+  }
+}
+
+function handleReset() {
+  const btn = document.getElementById('reset-btn');
+  if (!resetArmed) {
+    resetArmed = true;
+    btn.textContent = 'Точно сбросить?';
+    setTimeout(() => {
+      resetArmed = false;
+      const b = document.getElementById('reset-btn');
+      if (b) b.textContent = 'Сброс';
+    }, 4000);
+    return;
+  }
+  resetArmed = false;
+  localStorage.removeItem(SAVE_KEY);
+  S = defaultState();
+  saveState();
+  render();
+}
+
+function formatCost(cost) {
+  return Object.entries(cost)
+    .map(([k, v]) => {
+      const have = S.res[k] || 0;
+      const mark = have >= v ? '✓' : '×';
+      return `${RES_NAMES[k] || k}: ${Math.floor(have)}/${v} ${mark}`;
+    })
+    .join(' · ');
+}
+
+function renderTop() {
+  document.getElementById('st-pop').textContent = S.born;
+  document.getElementById('st-cap').textContent = hutCap();
+  document.getElementById('st-free').textContent = freePeople();
+  document.getElementById('st-terr').textContent = S.territories;
+  document.getElementById('st-energy').textContent = Math.floor(S.energy);
+
+  const drawer = document.getElementById('inv-drawer');
+  const toggle = document.getElementById('inv-toggle');
+  drawer.classList.toggle('open', S.ui.invOpen);
+  toggle.textContent = S.ui.invOpen ? 'Инвентарь ▴' : 'Инвентарь ▾';
+
+  const inv = document.getElementById('inv-content');
+  const keys = Object.keys(RES_NAMES);
+  inv.innerHTML = keys.map(k => {
+    const val = Math.floor(S.res[k] || 0);
+    const isEnd = ENDGAME_RES.includes(k);
+    return `<div class="inv-item ${isEnd && val === 0 ? 'locked' : ''}">
+      <span>${RES_NAMES[k]}</span>
+      <span>${val}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderWork() {
+  let html = `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Управление людьми</div>
+          <div class="card-sub">Свободно: ${freePeople()} · Назначено: ${totalWorkers()} · Лимит шалашей: ${hutCap()}</div>
+        </div>
+        <button type="button" onclick="clearAllWorkers()">Снять всех с работы</button>
+      </div>
+    </div>
+  `;
+
+  for (const j of JOBS) {
+    const cnt = S.workers[j.id] || 0;
+    html += `
+      <div class="card">
+        <div class="job-row">
+          <div>
+            <div class="card-title">${j.name} <span class="badge">${cnt}</span></div>
+            <div class="card-sub">${j.desc}</div>
+          </div>
+          <div class="job-controls">
+            <button type="button" onclick="setAllWorkers('${j.id}', false)" ${cnt <= 0 ? 'disabled' : ''}>−все</button>
+            <button type="button" onclick="adjustWorker('${j.id}', -1)" ${cnt <= 0 ? 'disabled' : ''}>−</button>
+            <button type="button" onclick="adjustWorker('${j.id}', 1)" ${freePeople() <= 0 ? 'disabled' : ''}>+</button>
+            <button type="button" onclick="setAllWorkers('${j.id}', true)" ${freePeople() <= 0 ? 'disabled' : ''}>+все</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const nextCost = slotCost(S.slots.length);
+  html += `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Слоты размножения (${S.slots.length})</div>
+          <div class="card-sub">Постепенно плодят новых людей, пока не упрётесь в лимит шалашей.</div>
+        </div>
+        <button class="primary" type="button" onclick="buySlot()" ${!canAfford(nextCost) ? 'disabled' : ''}>
+          Новый слот (${nextCost.wood} дер, ${nextCost.stone} кам)
+        </button>
+      </div>
+      <div class="slot-grid">
+        ${S.slots.map((sl, i) => `
+          <div class="slot-card">
+            <div style="font-weight:700;font-size:12px;">Слот #${i + 1}</div>
+            <div class="progress-wrap"><div class="progress-bar" style="width:${Math.round(sl.progress * 100)}%"></div></div>
+            <div class="card-sub">${Math.round(sl.progress * 100)}%</div>
+          </div>
+        `).join('') || '<div class="card-sub">Слотов пока нет.</div>'}
+      </div>
+    </div>
+  `;
+  return html;
+}
+
+function renderCraft() {
+  const anvilUnlocked = S.res.bronze >= 1 || S.has.bronze || S.has.anvil;
+  const sub = S.ui.craftSub;
+
+  let html = `
+    <div class="subtabs">
+      <button class="subtab-btn ${sub === 'hand' ? 'active' : ''}" type="button" onclick="setCraftSub('hand')">Руки</button>
+      <button class="subtab-btn ${sub === 'furnace' ? 'active' : ''}" type="button" onclick="setCraftSub('furnace')" ${!S.has.furnace ? 'disabled' : ''}>Печь</button>
+      <button class="subtab-btn ${sub === 'anvil' ? 'active' : ''}" type="button" onclick="setCraftSub('anvil')" ${!anvilUnlocked ? 'disabled' : ''}>Наковальня</button>
+    </div>
+  `;
+
+  const entries = Object.entries(CRAFT).filter(([, cfg]) => cfg.tab === sub);
+  for (const [key, cfg] of entries) {
+    if (cfg.needBronze && !anvilUnlocked) continue;
+    if (cfg.needFlag && !S.has[cfg.needFlag]) continue;
+
+    const built = cfg.flag && S.has[cfg.flag] && !cfg.out;
+    const batch = S.batchQty[key] || 10;
+
+    let actions = '';
+    if (cfg.out) {
+      const maxAll = maxAffordable(cfg.cost);
+      actions = `
+        <button class="primary" type="button" onclick="craftItem('${key}', 1)" ${maxAll < 1 ? 'disabled' : ''}>Изготовить 1</button>
+        <button class="accent" type="button" onclick="craftItem('${key}', ${Math.max(1, maxAll)})" ${maxAll < 1 ? 'disabled' : ''}>Все (${maxAll})</button>
+        <input class="batch-input" type="number" min="1" value="${batch}" oninput="setBatchQty('${key}', this.value)">
+        <button id="batch-btn-${key}" type="button" onclick="craftItem('${key}', S.batchQty['${key}'] || ${batch})" ${!canAfford(cfg.cost, S.batchQty['${key}'] || batch) ? 'disabled' : ''}>Изготовить ${S.batchQty['${key}'] || batch}</button>
+      `;
+    } else {
+      actions = `<button class="primary" type="button" onclick="craftItem('${key}', 1)" ${built || !canAfford(cfg.cost) ? 'disabled' : ''}>${built ? 'Построено' : 'Создать'}</button>`;
+    }
+
+    html += `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${cfg.name} ${built ? '<span class="badge ok">готово</span>' : ''}</div>
+            <div class="card-sub">${cfg.desc}</div>
+          </div>
+        </div>
+        <div class="cost-line">${formatCost(cfg.cost)}</div>
+        <div class="row-actions">${actions}</div>
+      </div>
+    `;
+  }
+  return html;
+}
+
+function renderPlace() {
+  const sub = S.ui.placeSub;
+  let html = `
+    <div class="subtabs">
+      <button class="subtab-btn ${sub === 'huts' ? 'active' : ''}" type="button" onclick="setPlaceSub('huts')">Шалаши</button>
+      <button class="subtab-btn ${sub === 'mine' ? 'active' : ''}" type="button" onclick="setPlaceSub('mine')">Шахта</button>
+      <button class="subtab-btn ${sub === 'territory' ? 'active' : ''}" type="button" onclick="setPlaceSub('territory')">Территория</button>
+    </div>
+  `;
+
+  if (sub === 'huts') {
+    const cost = { wood: 25 + S.huts * 8, stone: 10 + S.huts * 4 };
+    const full = S.huts >= hutCap();
+    html += `
+      <div class="card">
+        <div class="card-title">Шалаши: ${S.huts} / ${hutCap()}</div>
+        <div class="card-sub">На одну территорию помещается не больше 6 шалашей.</div>
+        <div class="cost-line">${formatCost(cost)}</div>
+        <button class="primary" type="button" onclick="buildHut()" ${full || !canAfford(cost) ? 'disabled' : ''}>
+          ${full ? 'Лимит территории исчерпан' : 'Построить шалаш'}
+        </button>
+      </div>
+    `;
+  } else if (sub === 'mine') {
+    const cost = { wood: 30, flint: 5 };
+    html += `
+      <div class="card">
+        <div class="card-title">Шахта ${S.mineUnlocked ? '<span class="badge ok">открыта</span>' : ''}</div>
+        <div class="card-sub">${S.mineUnlocked ? 'Шахта открыта — шахтёры работают на полную.' : 'Шанс найти вход: ' + (S.has.bell ? '55%' : '40%') + '.'}</div>
+        ${!S.mineUnlocked ? `<div class="cost-line">${formatCost(cost)}</div><button class="accent" type="button" onclick="scoutMine()" ${!canAfford(cost) ? 'disabled' : ''}>Разведать шахту</button>` : ''}
+      </div>
+    `;
+  } else {
+    const cost = { wood: 40 + (S.territories - 1) * 20, stone: 20 + (S.territories - 1) * 10 };
+    const pct = Math.round(territoryChance() * 100);
+    html += `
+      <div class="card">
+        <div class="card-title">Территории: ${S.territories} <span class="badge">лимит ${hutCap()} шалашей</span></div>
+        <div class="card-sub">С каждой новой территорией шанс нахождения падает на 25% от общего шанса (сейчас ${pct}%${S.has.bell ? ', с учётом колокола' : ''}).</div>
+        <div class="cost-line">${formatCost(cost)}</div>
+        <button class="accent" type="button" onclick="scoutTerritory()" ${!canAfford(cost) ? 'disabled' : ''}>Искать территорию</button>
+      </div>
+    `;
+  }
+  return html;
+}
+
+function renderSpace() {
+  const solarSub = S.ui.solarSub;
+  let html = `
+    <div class="subtabs">
+      <button class="subtab-btn active" type="button">Солнечная система</button>
+    </div>
+    <div class="subtabs">
+      <button class="subtab-btn ${solarSub === 'sun' ? 'active' : ''}" type="button" onclick="setSolarSub('sun')">Солнце</button>
+      <button class="subtab-btn ${solarSub === 'planets' ? 'active' : ''}" type="button" onclick="setSolarSub('planets')">Планеты</button>
+    </div>
+  `;
+
+  if (solarSub === 'sun') {
+    const canBuild = canAfford(DYSON_COST);
+    html += `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Сфера Дайсона <span class="badge space">построено: ${S.dysonCount}</span></div>
+            <div class="card-sub">Мегаструктура вокруг Солнца. Каждая сфера даёт +1 энергии в тик и колоссальную выработку.</div>
+          </div>
+        </div>
+        <div class="cost-line">${formatCost(DYSON_COST)}</div>
+        <button class="space-btn" type="button" onclick="buildDyson()" ${!canBuild ? 'disabled' : ''}>Построить Сферу Дайсона</button>
+      </div>
+    `;
+  } else {
+    html += PLANETS.map(p => `
+      <div class="card">
+        <div class="card-title">${p.name}</div>
+        <div class="card-sub">${p.info}</div>
+      </div>
+    `).join('');
+  }
+  return html;
+}
+
+function renderLog() {
+  const box = document.getElementById('log-box');
+  box.innerHTML = S.log.map(line => `<div class="log-line">${line}</div>`).join('');
+}
+
+function render() {
+  renderTop();
+  const view = document.getElementById('view');
+  if (S.ui.tab === 'work') view.innerHTML = renderWork();
+  else if (S.ui.tab === 'craft') view.innerHTML = renderCraft();
+  else if (S.ui.tab === 'place') view.innerHTML = renderPlace();
+  else view.innerHTML = renderSpace();
+  renderLog();
+}
+
+function tick() {
+  const mineMult = S.mineUnlocked ? 1.35 : 1;
+  for (const j of JOBS) {
+    const w = S.workers[j.id] || 0;
+    if (w <= 0) continue;
+    for (const [rk, rv] of Object.entries(j.out)) {
+      const bonus = (rk === 'iron' || rk === 'coal' || rk === 'copper' || rk === 'tin') ? mineMult : 1;
+      S.res[rk] = (S.res[rk] || 0) + w * rv * bonus;
+    }
+  }
+  if ((S.res.bronze || 0) >= 1) S.has.bronze = true;
+
+  for (const sl of S.slots) {
+    if (S.born >= hutCap()) {
+      sl.progress = 0;
+      continue;
+    }
+    sl.progress += 1 / sl.duration;
+    if (sl.progress >= 1) {
+      sl.progress = 0;
+      S.born += 1;
+      addLog('В племени родился новый долбоёб.');
+    }
+  }
+
+  if (S.dysonCount > 0) {
+    S.energy += S.dysonCount;
+    const mega = S.dysonCount * 1e6;
+    S.res.wood = (S.res.wood || 0) + mega;
+    S.res.stone = (S.res.stone || 0) + mega;
+    S.res.coal = (S.res.coal || 0) + mega;
+  }
+
+  saveState();
+  render();
+}
+
+render();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
